@@ -727,10 +727,14 @@ struct MenuContent: View {
         guard power.hasSchedule else { return "Off" }
         let f = DateFormatter()
         f.timeStyle = .short
-        var parts: [String] = []
-        if schedOn { parts.append("On \(f.string(from: Date(timeIntervalSinceReferenceDate: onTimeInterval)))") }
-        if schedOff { parts.append("Off \(f.string(from: Date(timeIntervalSinceReferenceDate: offTimeInterval)))") }
-        return parts.isEmpty ? "On" : parts.joined(separator: " · ")
+        let on = f.string(from: Date(timeIntervalSinceReferenceDate: onTimeInterval))
+        let off = f.string(from: Date(timeIntervalSinceReferenceDate: offTimeInterval))
+        switch (schedOn, schedOff) {
+        case (true, true): return "\(on) – \(off)"
+        case (true, false): return "On at \(on)"
+        case (false, true): return "Off at \(off)"
+        default: return "On"
+        }
     }
 
     // MARK: Schedule page
@@ -801,7 +805,7 @@ struct MenuContent: View {
                 SettingRow(title: "Battery safety",
                            detail: power.safetyEnabled && !power.passwordFree
                                ? "Needs “Skip password prompts”"
-                               : "Low battery or overheating",
+                               : "Low battery or too hot",
                            detailIsWarning: power.safetyEnabled && !power.passwordFree) {
                     Picker("", selection: safetyBinding) {
                         Text("Off").tag(0)
@@ -903,10 +907,13 @@ struct KeepAwakeTile: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Keep Mac awake")
                         .font(.system(size: 14, weight: .semibold))
-                    Text(isOn ? "On, even with the lid closed" : "Off, the Mac sleeps normally")
+                    Text(isOn ? "On, even with the lid closed" : "Off, sleeps normally")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
+                .layoutPriority(1)
 
                 Spacer(minLength: 4)
 
