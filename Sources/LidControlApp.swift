@@ -1082,6 +1082,12 @@ struct DayChip: View {
 
 // MARK: - Screenshots (for the README; run by CI)
 
+/// A borderless window that can be key, so controls draw in their active (accent) colours.
+final class KeyWindow: NSWindow {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
+}
+
 @MainActor
 enum Screenshots {
     struct Shot { let name: String; let on: Bool; let dark: Bool; let page: PanelPage }
@@ -1111,12 +1117,14 @@ enum Screenshots {
             let host = NSHostingView(rootView: MenuContent().environmentObject(power))
             host.appearance = appearance
 
-            let window = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 300, height: 400),
-                                  styleMask: [.borderless], backing: .buffered, defer: false)
+            let window = KeyWindow(contentRect: NSRect(x: 200, y: 200, width: 300, height: 400),
+                                   styleMask: [.borderless], backing: .buffered, defer: false)
             window.appearance = appearance
             window.backgroundColor = shot.dark ? NSColor(white: 0.16, alpha: 1) : NSColor(white: 0.95, alpha: 1)
             window.contentView = host
-            window.orderFrontRegardless()
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate(ignoringOtherApps: true)
+            window.makeKeyAndOrderFront(nil)
 
             // Let onAppear/refresh run, then put the panel into the demo state.
             try? await Task.sleep(nanoseconds: 500_000_000)
