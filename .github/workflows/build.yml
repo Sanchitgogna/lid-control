@@ -27,6 +27,24 @@ jobs:
       - name: Compile with the newest Xcode
         run: swiftc --version && UNIVERSAL=1 bash build.sh
 
+  # Render the panel to PNGs for the README (downloadable as the "screenshots" artifact).
+  screenshots:
+    runs-on: macos-15
+    if: github.event_name != 'pull_request'
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: bash build.sh
+      - name: Render screenshots
+        run: |
+          mkdir -p shots
+          ( "Lid Control.app/Contents/MacOS/LidControl" --screenshots "$PWD/shots" & PID=$!; sleep 60; kill $PID 2>/dev/null ) || true
+          ls -la shots
+      - uses: actions/upload-artifact@v5
+        with:
+          name: screenshots
+          path: shots/*.png
+
   build:
     runs-on: macos-15
     steps:

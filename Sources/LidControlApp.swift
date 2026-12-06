@@ -12,6 +12,16 @@ import ServiceManagement
 struct LidControlApp: App {
     @SwiftUI.StateObject private var power = PowerController()
 
+    init() {
+        // Hidden option used by CI to render README screenshots:
+        //   LidControl --screenshots <folder>
+        let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "--screenshots"), i + 1 < args.count {
+            let dir = URL(fileURLWithPath: args[i + 1])
+            Task { @MainActor in await Screenshots.run(to: dir) }
+        }
+    }
+
     var body: some Scene {
         MenuBarExtra {
             MenuContent()
@@ -1060,6 +1070,75 @@ struct DayChip: View {
                 .background(Circle().fill(isOn ? Color.accentColor : Color.primary.opacity(0.08)))
         }
         .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Screenshots (for the README; run by CI)
+
+@MainActor
+enum Screenshots {
+    struct Shot { let name: String; let on: Bool; let dark: Bool; let page: PanelPage }
+
+    static func run(to dir: URL) async {
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let d = UserDefaults.standard
+        d.set(true, forKey: "setupDismissed")
+        d.set(true, forKey: "schedOn")
+        d.set(true, forKey: "schedOff")
+        try? await Task.sleep(nanoseconds: 1_500_000_000)
+
+        let shots = [
+            Shot(name: "main-on-light", on: true, dark: false, page: .main),
+            Shot(name: "main-off-light", on: false, dark: false, page: .main),
+            Shot(name: "main-on-dark", on: true, dark: true, page: .main),
+            Shot(name: "main-off-dark", on: false, dark: true, page: .main),
+            Shot(name: "settings-light", on: true, dark: false, page: .settings),
+            Shot(name: "settings-dark", on: true, dark: true, page: .settings),
+            Shot(name: "schedule-light", on: false, dark: false, page: .schedule),
+            Shot(name: "schedule-dark", on: false, dark: true, page: .schedule),
+        ]
+
+        for shot in shots {
+            let power = PowerController()
+            let appearance = NSAppearance(named: shot.dark ? .darkAqua : .aqua)
+            let host = NSHostingView(rootView: MenuContent().environmentObject(power))
+            host.appearance = appearance
+
+            let window = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 300, height: 400),
+                                  styleMask: [.borderless], backing: .buffered, defer: false)
+            window.appearance = appearance
+            window.backgroundColor = shot.dark ? NSColor(white: 0.16, alpha: 1) : NSColor(white: 0.95, alpha: 1)
+            window.contentView = host
+            window.orderFrontRegardless()
+
+            // Let onAppear/refresh run, then put the panel into the demo state.
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            power.sleepDisabled = shot.on
+            power.hasSchedule = true
+            power.passwordFree = true
+            power.message = nil
+            power.page = shot.page
+            try? await Task.sleep(nanoseconds: 600_000_000)
+
+            host.layoutSubtreeIfNeeded()
+            window.setContentSize(host.fittingSize)
+            try? await Task.sleep(nanoseconds: 400_000_000)
+
+            let size = host.bounds.size
+            if let rep = NSBitmapImageRep(bitmapDataPlanes: nil,
+                                          pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2),
+                                          bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                          colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) {
+                rep.size = size
+                host.cacheDisplay(in: host.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?
+                    .write(to: dir.appendingPathComponent("\(shot.name).png"))
+            }
+            print("SHOT \(shot.name) window=\(window.windowNumber) size=\(size)")
+            fflush(stdout)
+            window.orderOut(nil)
+        }
+        exit(0)
     }
 }
 
