@@ -66,8 +66,24 @@ jobs:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then TAG="$GITHUB_REF_NAME"; else TAG="v${INPUT_VERSION#v}"; fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
           cp "Lid Control.dmg" LidControl.dmg
           gh release create "$TAG" LidControl.dmg \
             --target "$GITHUB_SHA" \
             --title "Lid Control ${TAG#v}" \
             --generate-notes
+
+      # Point the Homebrew cask (Casks/lid-control.rb) at the new release.
+      - name: Update Homebrew cask
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.version != ''
+        run: |
+          VERSION="${TAG#v}"
+          SHA=$(shasum -a 256 LidControl.dmg | cut -d' ' -f1)
+          git fetch origin main
+          git checkout -B main origin/main
+          sed -i '' -E "s/^  version \".*\"/  version \"$VERSION\"/; s/^  sha256 \".*\"/  sha256 \"$SHA\"/" Casks/lid-control.rb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet; then echo "Cask already up to date"; exit 0; fi
+          git commit -am "Homebrew cask: $VERSION"
+          git push origin main

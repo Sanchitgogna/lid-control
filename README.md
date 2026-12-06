@@ -14,6 +14,13 @@
   &nbsp;·&nbsp; macOS 13 Ventura or later · Apple Silicon and Intel
 </p>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
+    <img src="docs/screenshot-light.png" alt="Lid Control: the main switch, Settings and Schedule pages" width="860">
+  </picture>
+</p>
+
 ---
 
 ## Features
@@ -27,6 +34,17 @@
 - **Start at login** and **update alerts** when a new version is released here.
 
 ## Install
+
+### With Homebrew (easiest)
+
+```bash
+brew tap sanchitgogna/lid-control https://github.com/Sanchitgogna/lid-control
+brew install --cask lid-control
+```
+
+Update later with `brew upgrade --cask lid-control`. No security warning: the install clears it for you.
+
+### Or download it
 
 1. [Download `LidControl.dmg`](https://github.com/Sanchitgogna/lid-control/releases/latest/download/LidControl.dmg) and open it.
 2. Drag **Lid Control** onto the **Applications** folder.
@@ -74,6 +92,10 @@ bash install.command
 
 ## Uninstall
 
+With Homebrew: `brew uninstall --cask lid-control` (it also turns Keep awake off and removes the password-free rule).
+
+Otherwise:
+
 1. In the panel, turn **off** Keep awake, and in Settings turn off "Skip password prompts" and "Start at login".
 2. Quit Lid Control and drag it from Applications to the Bin.
 
@@ -83,7 +105,7 @@ bash install.command
 2. On GitHub, open **Actions → Build → Run workflow**, enter the version (e.g. `1.3.0`) and click **Run workflow**.
    Pushing a tag such as `v1.3.0` works too.
 
-GitHub Actions builds a universal app on macOS and publishes a release with `LidControl.dmg` attached. The download link above always points at the newest release.
+GitHub Actions builds a universal app on macOS, publishes a release with `LidControl.dmg` attached, and updates the Homebrew cask. The download link above always points at the newest release.
 
 ## License
 
