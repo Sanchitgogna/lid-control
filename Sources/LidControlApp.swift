@@ -631,6 +631,11 @@ struct MenuContent: View {
     @SwiftUI.AppStorage("days") private var daysRaw = "0,1,2,3,4"
     @SwiftUI.AppStorage("setupDismissed") private var setupDismissed = false
 
+    /// Anything that changes the panel's height.
+    private var fitTrigger: String {
+        "\(page)|\(power.message ?? "")|\(setupDismissed)|\(power.passwordFree)|\(power.sleepDisabled)|\(power.availableUpdate ?? "")|\(power.shortcutEnabled)"
+    }
+
     private var days: Set<Weekday> {
         Set(daysRaw.split(separator: ",").compactMap { Int($0) }.compactMap(Weekday.init(rawValue:)))
     }
@@ -653,6 +658,10 @@ struct MenuContent: View {
         }
         .padding(12)
         .frame(width: 300)
+        .fixedSize(horizontal: false, vertical: true)
+        // The menu bar window doesn't shrink on its own after a taller page,
+        // leaving empty space. Resize it to fit, keeping its top edge in place.
+        .background(WindowFitter(trigger: fitTrigger))
         .animation(.easeInOut(duration: 0.15), value: page)
         .animation(.easeInOut(duration: 0.2), value: power.message)
         .onAppear {
@@ -882,6 +891,35 @@ enum PanelPage { case main, schedule, settings }
 
 // MARK: - Building blocks
 
+/// Resizes the hosting window to the SwiftUI content's height, anchored at the top.
+struct WindowFitter: NSViewRepresentable {
+    let trigger: String
+
+    func makeNSView(context: Context) -> NSView { NSView() }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        // Measure after this layout pass, and again once page animations finish.
+        for delay in [0.0, 0.05, 0.25] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak view] in
+                guard let window = view?.window else { return }
+                Self.fit(window)
+            }
+        }
+    }
+
+    static func fit(_ window: NSWindow) {
+        guard let content = window.contentView else { return }
+        content.layoutSubtreeIfNeeded()
+        let height = content.fittingSize.height
+        let current = window.contentRect(forFrameRect: window.frame)
+        guard height > 0, abs(height - current.height) > 0.5 else { return }
+        var frame = window.frameRect(forContentRect: NSRect(x: current.minX, y: current.minY,
+                                                            width: current.width, height: height))
+        frame.origin.y = window.frame.maxY - frame.height   // keep the top edge fixed
+        window.setFrame(frame, display: true)
+    }
+}
+
 /// Gentle press feedback without any view state.
 struct PressableStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
@@ -907,7 +945,7 @@ struct KeepAwakeTile: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Keep Mac awake")
                         .font(.system(size: 14, weight: .semibold))
-                    Text(isOn ? "On, even with the lid closed" : "Off, sleeps normally")
+                    Text(isOn ? "On, even with lid closed" : "Off, sleeps normally")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
