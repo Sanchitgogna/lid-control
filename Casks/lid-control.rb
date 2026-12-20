@@ -1,6 +1,6 @@
 cask "lid-control" do
-  version "1.4.0"
-  sha256 "8f2b1c62e423dd8b3e3f7954a2519a5088c41b237c4c2f479047c82167d89144"
+  version "1.4.1"
+  sha256 "1972244d35756113a14672628efe7de937fa77240060a207ae022f2dc95c1c44"
 
   url "https://github.com/Sanchitgogna/lid-control/releases/download/v#{version}/LidControl.dmg"
   name "Lid Control"
